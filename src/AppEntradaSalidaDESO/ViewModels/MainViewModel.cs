@@ -1,114 +1,104 @@
 using System;
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
 using System.Linq;
 using System.Text;
+using System.Windows;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AppEntradaSalidaDESO.Models;
 using AppEntradaSalidaDESO.Services;
-using System.Collections.ObjectModel;
+using Microsoft.Win32;
 
 namespace AppEntradaSalidaDESO.ViewModels
 {
+    /// <summary>Fila de la comparativa de algoritmos.</summary>
+    public record ComparisonRow(string Algorithm, string Sequence, int Tracks, double Time, bool IsBest);
+
     public partial class MainViewModel : ObservableObject
     {
         private readonly AlgorithmService _algorithmService;
         private readonly DiskCalculationService _calculationService;
 
-        [ObservableProperty]
-        private ObservableCollection<string> _algorithms;
+        // ---------------- ejercicio ----------------
+        [ObservableProperty] private string _exerciseTitle = "Nuevo ejercicio";
+        [ObservableProperty] private ObservableCollection<string> _algorithms;
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(ExecuteCommand))]
+        [NotifyCanExecuteChangedFor(nameof(CompareCommand))]
         private string? _selectedAlgorithmName;
 
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(ExecuteCommand))]
+        [NotifyCanExecuteChangedFor(nameof(CompareCommand))]
         private string _requestsInput = string.Empty;
 
-        [ObservableProperty]
-        private int _initialPosition = 50;
+        [ObservableProperty] private int _initialPosition = 50;
+        [ObservableProperty] private int _minCylinder = 0;
+        [ObservableProperty] private int _maxCylinder = 199;
+        [ObservableProperty] private bool _isDirectionRequired;
+        [ObservableProperty] private string _selectedDirection = "up";
+        [ObservableProperty] private int _nStep = 2;
 
-        [ObservableProperty]
-        private int _minCylinder = 0;
+        // Bloques → pistas
+        [ObservableProperty] private bool _inputInBlocks;
+        [ObservableProperty] private double _blocksPerCylinderInput;
+        [ObservableProperty] private bool _isFirstTrackOne;
+        [ObservableProperty] private bool _initialIsBlock;
 
-        [ObservableProperty]
-        private int _maxCylinder = 199;
+        // Tiempos
+        [ObservableProperty] private double _timePerTrack = 1.0;
+        [ObservableProperty] private double _timePerRequest = 0.0;
 
-        [ObservableProperty]
-        private bool _isDirectionRequired;
+        // Geometría / tiempo de acceso
+        [ObservableProperty] private bool _useAdvancedSpecs = false;
+        [ObservableProperty] private int _sectorsPerTrack = 32;
+        [ObservableProperty] private int _faces = 1;
+        [ObservableProperty] private int _sectorSize = 512;
+        [ObservableProperty] private int _blockSize = 512;
+        [ObservableProperty] private int _rpm = 7200;
+        [ObservableProperty] private bool _sectorsReadInParallel;
 
-        [ObservableProperty]
-        private string _selectedDirection = "up";
-
-        [ObservableProperty]
-        private string _resultOutput = string.Empty;
-
-        [ObservableProperty]
-        private string _warningMessage = string.Empty;
-
-        [ObservableProperty]
-        private ExerciseResult? _lastResult;
-
-        [ObservableProperty]
-        private ExerciseResult? _currentResult;
-
-
-
-        // Propiedades de configuración de Tiempo (Simplificadas - Estilo Web)
-        [ObservableProperty]
-        private double _timePerTrack = 1.0;
-
-        [ObservableProperty]
-        private double _timePerRequest = 0.0;
-
-        [ObservableProperty]
-        private int _nStep = 2;
-
-        // Propiedades de Especificación Avanzada de Disco
-        [ObservableProperty]
-        private bool _useAdvancedSpecs = false;
-
-        [ObservableProperty]
-        private int _sectorsPerTrack = 32;
-
-        [ObservableProperty]
-        private int _faces = 16;
-
-        [ObservableProperty]
-        private int _sectorSize = 512;
-
-        [ObservableProperty]
-        private int _blockSize = 4096;
-
-        [ObservableProperty]
-        private int _rpm = 7200;
-
-
-
-        [ObservableProperty]
-        private ObservableCollection<StepRow> _stepsTable = new();
-
-        [ObservableProperty]
-        private List<AlgorithmStep>? _visualizationSteps;
-
-        public List<string> AlgorithmNames => _algorithmService.GetAlgorithmNames().ToList();
-
-        public bool IsScanNSelected => SelectedAlgorithmName == "SCAN-N" || SelectedAlgorithmName == "LOOK-N";
-
+        // Llegadas por grupos
         [ObservableProperty]
         [NotifyCanExecuteChangedFor(nameof(ExecuteCommand))]
+        [NotifyCanExecuteChangedFor(nameof(CompareCommand))]
         private bool _isDynamicArrivals;
+        [ObservableProperty] private ObservableCollection<DiskRequestGroup> _arrivalGroups = new();
+        [ObservableProperty] private double _newArrivalInstant;
+        [ObservableProperty] private string _newArrivalTracks = string.Empty;
 
-        [ObservableProperty]
-        private ObservableCollection<DiskRequestGroup> _arrivalGroups = new ObservableCollection<DiskRequestGroup>();
+        // ---------------- resultados ----------------
+        [ObservableProperty] private string _resultOutput = string.Empty;
+        [ObservableProperty] private string _warningMessage = string.Empty;
+        [ObservableProperty] private ExerciseResult? _currentResult;
+        [ObservableProperty] private ObservableCollection<TraceRow> _stepsTable = new();
+        [ObservableProperty] private List<AlgorithmStep>? _visualizationSteps;
+        [ObservableProperty] private int _graphMinTrack;
+        [ObservableProperty] private int _graphMaxTrack = 199;
+        [ObservableProperty] private ObservableCollection<ComparisonRow> _comparisonRows = new();
+        [ObservableProperty] private string _comparisonSummary = string.Empty;
+        [ObservableProperty] private int _selectedResultTab;
+        [ObservableProperty] private string _status = string.Empty;
 
-        // New Input Model for Dynamic Arrivals
-        [ObservableProperty]
-        private double _newArrivalInstant;
-        
-        [ObservableProperty]
-        private string _newArrivalTracks = string.Empty;
+        [ObservableProperty] private ExampleLibrary.Example? _selectedExample;
+        public IReadOnlyList<ExampleLibrary.Example> Examples => ExampleLibrary.All;
+
+        public List<string> AlgorithmNames => _algorithmService.GetAlgorithmNames().ToList();
+        public bool IsScanNSelected => SelectedAlgorithmName == "SCAN-N" || SelectedAlgorithmName == "LOOK-N";
+        public bool ShowGeometry => InputInBlocks || InitialIsBlock || UseAdvancedSpecs;
+        public string BlocksPerCylinderInfo
+        {
+            get
+            {
+                double g = _calculationService.BlocksPerCylinder(SectorsPerTrack, Faces, SectorSize, BlockSize);
+                if (BlocksPerCylinderInput > 0) return $"Se usan {BlocksPerCylinderInput:0.##} bloques por cilindro (los indicados).";
+                return g > 0
+                    ? $"Con la geometría: {SectorsPerTrack} × {Faces} × {SectorSize} B / {BlockSize} B = {g:0.##} bloques por cilindro"
+                    : "Rellena la geometría o los bloques por cilindro.";
+            }
+        }
 
         public MainViewModel()
         {
@@ -116,33 +106,10 @@ namespace AppEntradaSalidaDESO.ViewModels
             _calculationService = new DiskCalculationService();
             Algorithms = new ObservableCollection<string>(_algorithmService.GetAlgorithmNames());
             SelectedAlgorithmName = Algorithms.FirstOrDefault();
-            
-            // Default first group
             ArrivalGroups.Add(new DiskRequestGroup(0.0, ""));
         }
 
-        [RelayCommand]
-        private void AddArrivalGroup()
-        {
-            if (!string.IsNullOrWhiteSpace(NewArrivalTracks))
-            {
-                ArrivalGroups.Add(new DiskRequestGroup(NewArrivalInstant, NewArrivalTracks));
-                // Reset inputs
-                NewArrivalTracks = string.Empty;
-                ExecuteCommand.NotifyCanExecuteChanged();
-            }
-        }
-
-        [RelayCommand]
-        private void RemoveArrivalGroup(DiskRequestGroup group)
-        {
-            if (ArrivalGroups.Contains(group))
-            {
-                ArrivalGroups.Remove(group);
-                ExecuteCommand.NotifyCanExecuteChanged();
-            }
-        }
-
+        // ---------------- cambios ----------------
         partial void OnSelectedAlgorithmNameChanged(string? value)
         {
             if (value != null)
@@ -153,162 +120,227 @@ namespace AppEntradaSalidaDESO.ViewModels
             }
         }
 
+        partial void OnInputInBlocksChanged(bool value) => OnPropertyChanged(nameof(ShowGeometry));
+        partial void OnInitialIsBlockChanged(bool value) => OnPropertyChanged(nameof(ShowGeometry));
+        partial void OnUseAdvancedSpecsChanged(bool value) => OnPropertyChanged(nameof(ShowGeometry));
+        partial void OnSectorsPerTrackChanged(int value) => OnPropertyChanged(nameof(BlocksPerCylinderInfo));
+        partial void OnFacesChanged(int value) => OnPropertyChanged(nameof(BlocksPerCylinderInfo));
+        partial void OnSectorSizeChanged(int value) => OnPropertyChanged(nameof(BlocksPerCylinderInfo));
+        partial void OnBlockSizeChanged(int value) => OnPropertyChanged(nameof(BlocksPerCylinderInfo));
+        partial void OnBlocksPerCylinderInputChanged(double value) => OnPropertyChanged(nameof(BlocksPerCylinderInfo));
+
+        // ---------------- llegadas por grupos ----------------
+        [RelayCommand]
+        private void AddArrivalGroup()
+        {
+            if (!string.IsNullOrWhiteSpace(NewArrivalTracks))
+            {
+                ArrivalGroups.Add(new DiskRequestGroup(NewArrivalInstant, NewArrivalTracks));
+                NewArrivalTracks = string.Empty;
+                ExecuteCommand.NotifyCanExecuteChanged();
+                CompareCommand.NotifyCanExecuteChanged();
+            }
+        }
+
+        [RelayCommand]
+        private void RemoveArrivalGroup(DiskRequestGroup group)
+        {
+            if (ArrivalGroups.Contains(group))
+            {
+                ArrivalGroups.Remove(group);
+                ExecuteCommand.NotifyCanExecuteChanged();
+                CompareCommand.NotifyCanExecuteChanged();
+            }
+        }
+
+        // ---------------- estado del ejercicio ----------------
+        public ExerciseState ToState() => new()
+        {
+            Title = ExerciseTitle,
+            Algorithm = SelectedAlgorithmName ?? "FCFS",
+            Direction = SelectedDirection ?? "up",
+            NStep = NStep,
+            Requests = RequestsInput,
+            IsDynamicArrivals = IsDynamicArrivals,
+            ArrivalGroups = ArrivalGroups.Where(g => !string.IsNullOrWhiteSpace(g.TracksInput)).ToList(),
+            InputInBlocks = InputInBlocks,
+            BlocksPerCylinder = BlocksPerCylinderInput,
+            FirstTrack = IsFirstTrackOne ? 1 : 0,
+            InitialIsBlock = InitialIsBlock,
+            MinCylinder = MinCylinder,
+            MaxCylinder = MaxCylinder,
+            InitialPosition = InitialPosition,
+            TimePerTrack = TimePerTrack,
+            TimePerRequest = TimePerRequest,
+            UseAdvancedSpecs = UseAdvancedSpecs,
+            Rpm = Rpm,
+            SectorsPerTrack = SectorsPerTrack,
+            Faces = Faces,
+            SectorSize = SectorSize,
+            BlockSize = BlockSize,
+            SectorsReadInParallel = SectorsReadInParallel,
+        };
+
+        public void ApplyState(ExerciseState s)
+        {
+            ExerciseTitle = s.Title;
+            SelectedAlgorithmName = Algorithms.Contains(s.Algorithm) ? s.Algorithm : Algorithms.FirstOrDefault();
+            SelectedDirection = s.Direction == "down" ? "down" : "up";
+            NStep = s.NStep;
+            RequestsInput = s.Requests ?? "";
+            ArrivalGroups = new ObservableCollection<DiskRequestGroup>(s.ArrivalGroups ?? new());
+            if (ArrivalGroups.Count == 0) ArrivalGroups.Add(new DiskRequestGroup(0.0, ""));
+            IsDynamicArrivals = s.IsDynamicArrivals;
+            InputInBlocks = s.InputInBlocks;
+            BlocksPerCylinderInput = s.BlocksPerCylinder;
+            IsFirstTrackOne = s.FirstTrack == 1;
+            InitialIsBlock = s.InitialIsBlock;
+            MinCylinder = s.MinCylinder;
+            MaxCylinder = s.MaxCylinder;
+            InitialPosition = s.InitialPosition;
+            TimePerTrack = s.TimePerTrack;
+            TimePerRequest = s.TimePerRequest;
+            UseAdvancedSpecs = s.UseAdvancedSpecs;
+            Rpm = s.Rpm;
+            SectorsPerTrack = s.SectorsPerTrack;
+            Faces = s.Faces;
+            SectorSize = s.SectorSize;
+            BlockSize = s.BlockSize;
+            SectorsReadInParallel = s.SectorsReadInParallel;
+            ClearResults();
+        }
+
+        private void ClearResults()
+        {
+            CurrentResult = null;
+            ResultOutput = string.Empty;
+            WarningMessage = string.Empty;
+            StepsTable.Clear();
+            VisualizationSteps = null;
+            ComparisonRows.Clear();
+            ComparisonSummary = string.Empty;
+        }
+
+        [RelayCommand]
+        private void LoadExample()
+        {
+            if (SelectedExample == null) return;
+            ApplyState(SelectedExample.Build());
+            Status = $"Cargado «{SelectedExample.Name}»: {SelectedExample.Description}";
+            if (ExecuteCommand.CanExecute(null)) Execute();
+        }
+
+        /// <summary>Carga un ejemplo por nombre (arranque con --ejemplo).</summary>
+        public void LoadExampleByName(string name, string? algorithm)
+        {
+            var e = Examples.FirstOrDefault(x => x.Name.StartsWith(name, StringComparison.OrdinalIgnoreCase));
+            if (e == null) { Status = $"No existe el ejemplo «{name}»."; return; }
+            SelectedExample = e;
+            LoadExample();
+            if (algorithm != null && Algorithms.Contains(algorithm))
+            {
+                SelectedAlgorithmName = algorithm;
+                Execute();
+            }
+        }
+
+        [RelayCommand]
+        private void NewExercise()
+        {
+            ApplyState(new ExerciseState());
+            SelectedExample = null;
+            Status = "Ejercicio nuevo.";
+        }
+
+        [RelayCommand]
+        private void Save()
+        {
+            var dlg = new SaveFileDialog
+            {
+                Filter = "Ejercicio de planificación (*.plan)|*.plan|JSON (*.json)|*.json",
+                FileName = string.IsNullOrWhiteSpace(ExerciseTitle) ? "ejercicio" : ExerciseTitle
+            };
+            if (dlg.ShowDialog() != true) return;
+            try
+            {
+                ExerciseService.Save(ToState(), dlg.FileName);
+                Status = $"Guardado en {dlg.FileName}";
+            }
+            catch (Exception e) { MessageBox.Show(e.Message, "No se pudo guardar", MessageBoxButton.OK, MessageBoxImage.Error); }
+        }
+
+        [RelayCommand]
+        private void Open()
+        {
+            var dlg = new OpenFileDialog { Filter = "Ejercicio de planificación (*.plan;*.json)|*.plan;*.json|Todos (*.*)|*.*" };
+            if (dlg.ShowDialog() != true) return;
+            try
+            {
+                ApplyState(ExerciseService.Load(dlg.FileName));
+                Status = $"Abierto {dlg.FileName}";
+            }
+            catch (Exception e) { MessageBox.Show(e.Message, "No se pudo abrir", MessageBoxButton.OK, MessageBoxImage.Error); }
+        }
+
+        // ---------------- simulación ----------------
+        private bool CanExecuteAlgorithm()
+        {
+            if (string.IsNullOrWhiteSpace(SelectedAlgorithmName)) return false;
+            return IsDynamicArrivals ? ArrivalGroups.Any(g => !string.IsNullOrWhiteSpace(g.TracksInput)) : !string.IsNullOrWhiteSpace(RequestsInput);
+        }
+
+        private PreparedExercise? Prepare(out ExerciseState state)
+        {
+            state = ToState();
+            var errors = new List<string>();
+            var p = ExerciseService.Prepare(state, errors);
+            if (p == null)
+            {
+                WarningMessage = string.Join("\n", errors);
+                ResultOutput = "No se puede simular:\n- " + string.Join("\n- ", errors);
+            }
+            return p;
+        }
+
+        private ExerciseResult RunAlgorithm(string name, PreparedExercise p, ExerciseState s)
+        {
+            var algorithm = _algorithmService.GetAlgorithm(name) ?? throw new InvalidOperationException("Algoritmo no encontrado.");
+            return algorithm.Execute(p.InitialTrack, p.Requests, s.MinCylinder, s.MaxCylinder, s.Direction, s.TimePerTrack, s.TimePerRequest, s.NStep);
+        }
+
         [RelayCommand(CanExecute = nameof(CanExecuteAlgorithm))]
         private void Execute()
         {
             try
             {
-                LastResult = null;
                 WarningMessage = string.Empty;
-                
-                List<DiskRequest> requests = new List<DiskRequest>();
+                var p = Prepare(out var s);
+                if (p == null) return;
 
-                if (IsDynamicArrivals)
-                {
-                    // Dynamic Parsing
-                    int order = 1;
-                    foreach (var group in ArrivalGroups.OrderBy(g => g.ArrivalTime))
-                    {
-                        var parts = group.TracksInput.Split(new[] { ',', ' ', ';' }, StringSplitOptions.RemoveEmptyEntries);
-                        foreach (var part in parts)
-                        {
-                            if (int.TryParse(part, out int pos))
-                            {
-                                requests.Add(new DiskRequest(pos, order++, group.ArrivalTime));
-                            }
-                        }
-                    }
-                    if (requests.Count == 0)
-                    {
-                        WarningMessage = "No hay peticiones válidas en los grupos configurados.";
-                        return;
-                    }
-                }
-                else
-                {
-                    // Legacy/Simple Parsing
-                    if (string.IsNullOrWhiteSpace(RequestsInput))
-                    {
-                        WarningMessage = "Introduce al menos una petición.";
-                        return;
-                    }
+                var result = RunAlgorithm(SelectedAlgorithmName!, p, s);
 
-                     // Parse requests (pueden ser bloques o pistas, formato Track:Time opcional)
-                    var inputRequests = ParseRequests(RequestsInput, out List<string> errors);
-                
-                    if (errors.Count > 0)
-                    {
-                        ResultOutput = "Errores de formato en la entrada:\n- " + string.Join("\n- ", errors);
-                        return;
-                    }
-
-                    if (inputRequests.Count == 0)
-                    {
-                        ResultOutput = "Error: Por favor introduce al menos una petición de disco válida.";
-                        return;
-                    }
-                    requests = inputRequests;
-                }
-
-                if (requests.Count == 0)
-                {
-                    WarningMessage = "No se encontraron peticiones válidas.";
-                    return;
-                }
-
-                // Validaciones
-                if (InitialPosition < MinCylinder || InitialPosition > MaxCylinder)
-                {
-                    ResultOutput = $"Error: La posición inicial ({InitialPosition}) debe estar entre el cilindro mínimo ({MinCylinder}) y máximo ({MaxCylinder}).";
-                    return;
-                }
-
-                foreach (var req in requests)
-                {
-                    if (req.Position < MinCylinder || req.Position > MaxCylinder)
-                    {
-                        ResultOutput = $"Error: La petición al cilindro {req.Position} está fuera de los límites ({MinCylinder}-{MaxCylinder}).";
-                        return;
-                    }
-                }
-
-                var algorithm = _algorithmService.GetAlgorithm(SelectedAlgorithmName);
-                if (algorithm == null)
-                {
-                    ResultOutput = "Error: Algoritmo no encontrado.";
-                    return;
-                }
-
-                // Preparar parámetros de tiempo (Simplificado)
-                // Se toman directamente los valores de la UI
-                double timePerTrack = TimePerTrack;
-                double timePerRequest = TimePerRequest;
-
-                // Calculo dinámico si se seleccionan opciones avanzadas
-                double calculatedRotationTime = 0;
-                if (UseAdvancedSpecs && Rpm > 0)
-                {
-                    // RPM -> ms por vuelta
-                    calculatedRotationTime = (60.0 * 1000.0) / Rpm;
-                    
-                    // Si el usuario quiere, podemos sobreescribir el TimePerTrack/Request basado en esto
-                    // Pero por ahora mantenemos la flexibilidad y solo pasamos los params si el algoritmo los necesitara
-                }
-
-                // Ejecutar el algoritmo
-                var result = algorithm.Execute(
-                    InitialPosition,
-                    requests,
-                    MinCylinder,
-                    MaxCylinder,
-                    SelectedDirection ?? "up",
-                    timePerTrack,
-                    timePerRequest,
-                    NStep
-                );
-
-                // Recalcular Tiempos con mayor precisión si tenemos Specs avanzadas
                 if (UseAdvancedSpecs)
                 {
-                    var specs = new DiskSpecs 
-                    { 
-                        SectorsPerTrack = SectorsPerTrack,
-                        Faces = Faces,
-                        SectorSize = SectorSize,
-                        BlockSize = BlockSize,
-                        Cylinders = MaxCylinder // aprox
-                    };
-                    
+                    var specs = new DiskSpecs { SectorsPerTrack = SectorsPerTrack, Faces = Faces, SectorSize = SectorSize, BlockSize = BlockSize, Cylinders = MaxCylinder };
                     var timeSpecs = new TimeSpecs
                     {
                         SeekTimePerTrack = TimePerTrack,
                         RPM = Rpm,
-                        SectorsPerBlock = _calculationService.CalculateSectorsPerBlock(specs)
+                        SectorsPerBlock = _calculationService.CalculateSectorsPerBlock(specs),
+                        SectorsReadInParallel = SectorsReadInParallel,
                     };
-
-                    // Recalcular AccessTime usando el servicio
-                    var detailedTime = _calculationService.CalculateAccessTime(
-                        result.TotalHeadMovement, 
-                        requests.Count, 
-                        timeSpecs, 
-                        specs
-                    );
-                    
-                    // Actualizar el resultado con los tiempos detallados
-                    result.AccessTime = detailedTime;
-                    result.TotalTime = detailedTime.TotalTimeMs;
+                    result.AccessTime = _calculationService.CalculateAccessTime(result.TotalHeadMovement, p.Requests.Count, timeSpecs, specs);
                 }
 
-
                 CurrentResult = result;
-                
-                // Format output
-                // Format output
-                ResultOutput = "";
-                
-                FormatResultOutput(); // This method now uses CurrentResult
-                VisualizationSteps = result.DetailedSteps; // For the graph
-                
+                var rows = TraceBuilder.Build(result, p.Requests, s.TimePerTrack, s.TimePerRequest, out _);
+                StepsTable = new ObservableCollection<TraceRow>(rows);
+                GraphMinTrack = s.MinCylinder;
+                GraphMaxTrack = s.MaxCylinder;
+                VisualizationSteps = GraphSteps(rows, result.AlgorithmName, s.Direction);
+                ResultOutput = FormatResult(result, p, s);
+                SelectedResultTab = 0;
+                Status = $"{result.AlgorithmName}: {result.TotalHeadMovement} pistas recorridas.";
             }
             catch (Exception ex)
             {
@@ -316,146 +348,91 @@ namespace AppEntradaSalidaDESO.ViewModels
             }
         }
 
-        private bool CanExecuteAlgorithm()
+        [RelayCommand(CanExecute = nameof(CanExecuteAlgorithm))]
+        private void Compare()
         {
-            if (string.IsNullOrWhiteSpace(SelectedAlgorithmName)) return false;
-
-            if (IsDynamicArrivals)
+            try
             {
-                return ArrivalGroups.Count > 0;
+                WarningMessage = string.Empty;
+                var p = Prepare(out var s);
+                if (p == null) return;
+                var results = new List<ExerciseResult>();
+                foreach (var name in _algorithmService.GetAlgorithmNames())
+                {
+                    try { results.Add(RunAlgorithm(name, p, s)); }
+                    catch { /* un algoritmo que falle no impide comparar los demás */ }
+                }
+                int best = results.Count == 0 ? 0 : results.Min(r => r.TotalHeadMovement);
+                ComparisonRows = new ObservableCollection<ComparisonRow>(results
+                    .OrderBy(r => r.TotalHeadMovement).ThenBy(r => r.TotalTime)
+                    .Select(r => new ComparisonRow(r.AlgorithmName, string.Join(" → ", r.ProcessingOrder), r.TotalHeadMovement, r.TotalTime, r.TotalHeadMovement == best)));
+                var winners = ComparisonRows.Where(r => r.IsBest).Select(r => r.Algorithm);
+                string dirNote = $" (dirección inicial {(s.Direction == "up" ? "ascendente" : "descendente")} para los que la usan, N = {s.NStep} en SCAN-N/LOOK-N)";
+                ComparisonSummary = $"Menos pistas recorridas: {string.Join(", ", winners)} con {best} pistas{dirNote}.";
+                SelectedResultTab = 1;
+                Status = "Comparativa calculada con los mismos datos para todos los algoritmos.";
             }
-
-            return !string.IsNullOrWhiteSpace(RequestsInput);
+            catch (Exception ex)
+            {
+                ResultOutput = $"Error inesperado: {ex.Message}";
+            }
         }
 
-        private List<DiskRequest> ParseRequests(string input, out List<string> errors)
+        /// <summary>Pasos para la gráfica, marcando idas al extremo y retornos circulares (C-SCAN / C-LOOK).</summary>
+        private static List<AlgorithmStep> GraphSteps(List<TraceRow> rows, string algorithm, string direction)
         {
-            var list = new List<DiskRequest>();
-            errors = new List<string>();
-            if (string.IsNullOrWhiteSpace(input)) return list;
-
-            var parts = input.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries);
-            int order = 1;
-            foreach (var part in parts)
+            bool circular = algorithm is "C-SCAN" or "C-LOOK";
+            bool up = direction != "down";
+            return rows.Select(r =>
             {
-                var segments = part.Split(':');
-                if (int.TryParse(segments[0], out int pos))
-                {
-                    double time = 0.0;
-                    if (segments.Length > 1)
-                    {
-                        if (double.TryParse(segments[1], out double t))
-                        {
-                            time = t;
-                        }
-                        else
-                        {
-                            errors.Add($"'{part}': Tiempo inválido");
-                            continue;
-                        }
-                    }
-                    list.Add(new DiskRequest(pos, order++, time));
-                }
-                else
-                {
-                    errors.Add($"'{part}': Pista inválida");
-                }
-            }
-            return list;
+                bool against = up ? r.To < r.From : r.To > r.From;
+                string kind = circular && against ? "jump" : r.ServesRequest ? "serve" : "limit";
+                return new AlgorithmStep { From = r.From, To = r.To, Distance = r.Distance, Instant = r.Instant, Kind = kind };
+            }).ToList();
         }
 
-        private void FormatResultOutput()
+        private string FormatResult(ExerciseResult r, PreparedExercise p, ExerciseState s)
         {
-            if (CurrentResult == null) return;
-
-            // Generar Texto
             var sb = new StringBuilder();
-            
-
-            
-            sb.AppendLine($"=== Resultado: {CurrentResult.AlgorithmName} ===");
-            sb.AppendLine($"Posición Inicial: {CurrentResult.InitialPosition}");
-            sb.AppendLine($"Límites: {MinCylinder} - {MaxCylinder}");
-            sb.AppendLine($"Dirección: {(CurrentResult.Direction == "up" ? "Ascendente (↑)" : "Descendente (↓)")}");
-            sb.AppendLine($"Movimiento Total: {CurrentResult.TotalHeadMovement} cilindros");
-            sb.AppendLine($"Tiempo Total Simulación: {CurrentResult.TotalTime:F2} ms"); // Nuevo
-            
-            // Agregar información de tiempos si está disponible
-            if (CurrentResult.AccessTime != null)
+            sb.AppendLine($"=== {r.AlgorithmName} ===");
+            foreach (var line in p.ConversionLines) sb.AppendLine(line);
+            if (p.ConversionLines.Count > 0) sb.AppendLine();
+            sb.AppendLine($"Posición inicial: pista {p.InitialTrack} · Límites: {s.MinCylinder} - {s.MaxCylinder}" +
+                          (IsDirectionRequired ? $" · Dirección: {(s.Direction == "up" ? "ascendente (↑)" : "descendente (↓)")}" : ""));
+            sb.AppendLine($"Secuencia atendida: {string.Join(" → ", r.ProcessingOrder)}");
+            sb.AppendLine($"Total de pistas recorridas: {r.TotalHeadMovement}");
+            if (r.ProcessingOrder.Count > 0)
+                sb.AppendLine($"Media de pistas por petición: {r.TotalHeadMovement} / {r.ProcessingOrder.Count} = {(double)r.TotalHeadMovement / r.ProcessingOrder.Count:0.##}");
+            if (s.TimePerTrack > 0 || s.TimePerRequest > 0)
             {
+                sb.AppendLine($"Instante final: {r.TotalTime:0.##}  ({s.TimePerTrack:0.###} por pista, {s.TimePerRequest:0.###} por petición)");
+                if (r.TotalTime > 0)
+                    sb.AppendLine($"Pistas recorridas por unidad de tiempo: {r.TotalHeadMovement} / {r.TotalTime:0.##} = {r.TotalHeadMovement / r.TotalTime:0.##}");
+            }
+
+            if (r.AccessTime != null)
+            {
+                var a = r.AccessTime;
+                var spb = _calculationService.CalculateSectorsPerBlock(new DiskSpecs { SectorSize = SectorSize, BlockSize = BlockSize });
+                double rot = 60000.0 / Math.Max(1, Rpm);
                 sb.AppendLine();
-                sb.AppendLine("=== Tiempos de Acceso (Estimados) ===");
-                sb.AppendLine(CurrentResult.AccessTime.ToDetailedString());
+                sb.AppendLine("=== Tiempo de acceso = búsqueda + latencia + transferencia ===");
+                sb.AppendLine($"Búsqueda: {r.TotalHeadMovement} pistas × {s.TimePerTrack:0.###} ms = {a.SeekTimeMs:0.###} ms");
+                sb.AppendLine($"Latencia: 1 vuelta = 60000 / {Rpm} rpm = {rot:0.###} ms → media vuelta {rot / 2:0.###} ms × {p.Requests.Count} peticiones = {a.LatencyTimeMs:0.###} ms");
+                string sectores = SectorsReadInParallel && Faces > 1
+                    ? $"{spb} sectores por bloque en {Faces} caras, se leen a la vez → {Math.Ceiling(spb / (double)Faces)} sector(es)"
+                    : $"{spb} sector(es) por bloque";
+                sb.AppendLine($"Transferencia: {sectores} de {SectorsPerTrack} por pista → fracción de vuelta × {rot:0.###} ms × {p.Requests.Count} = {a.TransferTimeMs:0.###} ms");
+                sb.AppendLine($"Total: {a.SeekTimeMs:0.###} + {a.LatencyTimeMs:0.###} + {a.TransferTimeMs:0.###} = {a.TotalTimeMs:0.###} ms");
             }
-            
-            ResultOutput = sb.ToString();
-
-            // Generar Tabla
-            StepsTable.Clear();
-            
-            // Si tenemos pasos detallados (Fase 2), usarlos
-            if (CurrentResult.DetailedSteps.Count > 0)
-            {
-                int stepNum = 1;
-                int totalDistance = 0;
-                
-                // Mostrar estado inicial
-                StepsTable.Add(new StepRow(0, "-", CurrentResult.InitialPosition, 0, 0, "Inicio", 0.0));
-
-                foreach (var step in CurrentResult.DetailedSteps)
-                {
-                    totalDistance += step.Distance;
-
-
-                    StepsTable.Add(new StepRow(
-                        stepNum++, 
-                        step.From, 
-                        step.To, 
-                        step.Distance, 
-                        totalDistance, 
-                        step.To > step.From ? "↑" : (step.To < step.From ? "↓" : "-"),
-                        step.Instant, // Timestamp al INICIO del movimiento
-                        step.Remaining != null ? string.Join(", ", step.Remaining) : "",
-                        step.Buffer != null ? string.Join(", ", step.Buffer) : ""
-                    ));
-                }
-            }
-            else
-            {
-                // Fallback a lógica simple (Fase 1)
-                int currentPos = CurrentResult.InitialPosition;
-                int stepNum = 1;
-                int totalDistance = 0;
-
-                StepsTable.Add(new StepRow(0, "-", currentPos, 0, 0, "Inicio", 0.0));
-
-                foreach (var target in CurrentResult.ProcessingOrder)
-                {
-                    int distance = Math.Abs(target - currentPos);
-                    totalDistance += distance;
-                    StepsTable.Add(new StepRow(
-                        stepNum++, 
-                        currentPos, 
-                        target, 
-                        distance, 
-                        totalDistance, 
-                        target > currentPos ? "Arriba ↑" : "Abajo ↓",
-                        0.0
-                    ));
-                    currentPos = target;
-                }
-            }
+            return sb.ToString();
         }
-
-
 
         [RelayCommand]
         private void OpenCalculator()
         {
-            var calcWindow = new Views.GeometryCalculatorWindow();
-            calcWindow.Show();
+            var calculatorWindow = new Views.GeometryCalculatorWindow();
+            calculatorWindow.Show();
         }
     }
-
-    public record StepRow(int Step, object From, int To, int Distance, int Accumulator, string Direction, double Instant = 0.0, string Queue = "", string Buffer = "");
 }

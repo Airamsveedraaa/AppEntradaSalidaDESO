@@ -3,318 +3,400 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:local="clr-namespace:AppEntradaSalidaDESO"
-        xmlns:vm="clr-namespace:AppEntradaSalidaDESO.ViewModels"
         xmlns:conv="clr-namespace:AppEntradaSalidaDESO.Converters"
         xmlns:controls="clr-namespace:AppEntradaSalidaDESO.Controls"
+        xmlns:sys="clr-namespace:System;assembly=mscorlib"
         mc:Ignorable="d"
-        Title="Simulador de Planificación de Discos - DESO" Height="750" Width="1100"
-        WindowStartupLocation="CenterScreen">
-    
+        Title="Simulador de Planificación de Discos - DESO" Height="880" Width="1400"
+        MinWidth="1000" MinHeight="650"
+        Icon="/Resources/app.ico"
+        WindowStartupLocation="CenterScreen" WindowState="Maximized" Background="#F0F2F5" Language="es-ES">
+
     <Window.Resources>
-        <!-- Estilo básico para TextBoxes con Header -->
-        <Style TargetType="TextBlock" x:Key="LabelStyle">
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Margin" Value="0,10,0,5"/>
-            <Setter Property="FontSize" Value="14"/>
-        </Style>
-        
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <conv:InverseBooleanConverter x:Key="InverseBool"/>
         <conv:InverseBooleanToVisibilityConverter x:Key="InverseBoolToVis"/>
+        <conv:NumberConverter x:Key="Num"/>
+
+        <Style TargetType="TextBlock" x:Key="LabelStyle">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Margin" Value="0,8,0,3"/>
+            <Setter Property="Foreground" Value="#3C4257"/>
+        </Style>
+        <Style TargetType="TextBlock" x:Key="Hint">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="#8792A2"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,2,0,2"/>
+        </Style>
+        <Style TargetType="TextBlock" x:Key="SectionTitle">
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="#007ACC"/>
+            <Setter Property="Margin" Value="0,0,0,4"/>
+        </Style>
+        <Style TargetType="Border" x:Key="Card">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#E1E4E8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="12"/>
+            <Setter Property="Margin" Value="0,0,0,10"/>
+        </Style>
+        <Style TargetType="TextBox">
+            <Setter Property="Padding" Value="5,3"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style TargetType="Button" x:Key="ToolButton">
+            <Setter Property="Padding" Value="10,4"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="#CFD7DF"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
     </Window.Resources>
 
-    <Grid Margin="20">
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="380"/>
-            <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
 
-        <!-- Panel de Configuración -->
-        <Border Grid.Column="0" Background="#F5F5F5" Padding="15" CornerRadius="8">
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel>
-                    <Grid Margin="0,0,0,15">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Configuración del Ejercicio" FontSize="20" FontWeight="Bold" VerticalAlignment="Center"/>
-                        <Button Grid.Column="1" Command="{Binding OpenCalculatorCommand}" Content="🛠️ Conversor" Padding="8,4" Background="#EEE" BorderBrush="#AAA"/>
-                    </Grid>
-
-                    <!-- Algoritmo -->
-                    <TextBlock Text="Algoritmo" Style="{StaticResource LabelStyle}"/>
-                    <ComboBox ItemsSource="{Binding Algorithms}" 
-                              SelectedItem="{Binding SelectedAlgorithmName}"
-                              Padding="10" FontSize="14"/>
-
-                    <!-- N Step (Condicional) -->
-                    <StackPanel Visibility="{Binding IsScanNSelected, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="Tamaño del paso (N)" Style="{StaticResource LabelStyle}"/>
-                        <TextBox Text="{Binding NStep}" Padding="5" FontSize="14" ToolTip="Número de peticiones a atender por lote"/>
-                    </StackPanel>
-
-                    <!-- Configuración de Llegadas -->
-                    <CheckBox Content="¿Peticiones llegan en distintos instantes?" 
-                              IsChecked="{Binding IsDynamicArrivals}" 
-                              Margin="0,15,0,5" FontWeight="SemiBold"/>
-
-                    <!-- MODO SIMPLE -->
-                    <StackPanel Visibility="{Binding IsDynamicArrivals, Converter={StaticResource InverseBoolToVis}}">
-                        <TextBlock Text="Peticiones (separadas por comas)" Style="{StaticResource LabelStyle}"/>
-                        <TextBox Text="{Binding RequestsInput, UpdateSourceTrigger=PropertyChanged}" 
-                                 Padding="5" FontSize="14" Height="60" TextWrapping="Wrap"
-                                 ToolTip="Ejemplo: 98, 183, 37, 122, 14, 124, 65, 67"/>
-                    </StackPanel>
-
-                    <!-- MODO DINÁMICO -->
-                    <StackPanel Visibility="{Binding IsDynamicArrivals, Converter={StaticResource BoolToVis}}">
-                        <Border Background="#F0F8FF" BorderBrush="#ADD8E6" BorderThickness="1" CornerRadius="5" Padding="10" Margin="0,5,0,0">
-                            <StackPanel>
-                                <TextBlock Text="Añadir Grupo de Peticiones" FontWeight="Bold" Margin="0,0,0,5"/>
-                                
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="80"/>
-                                        <ColumnDefinition Width="10"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel Grid.Column="0">
-                                        <TextBlock Text="Instante (ms)" FontSize="10"/>
-                                        <TextBox Text="{Binding NewArrivalInstant}" Padding="3"/>
-                                    </StackPanel>
-                                    <StackPanel Grid.Column="2">
-                                        <TextBlock Text="Pistas (sep. por comas)" FontSize="10"/>
-                                        <TextBox Text="{Binding NewArrivalTracks, UpdateSourceTrigger=PropertyChanged}" Padding="3"/>
-                                    </StackPanel>
-                                </Grid>
-                                <Button Content="+ Añadir Grupo" Command="{Binding AddArrivalGroupCommand}" Margin="0,5,0,0" Padding="5,2"/>
-
-                                <!-- Lista de Grupos -->
-                                <TextBlock Text="Grupos Configurados:" FontWeight="SemiBold" Margin="0,10,0,2"/>
-                                <ItemsControl ItemsSource="{Binding ArrivalGroups}" MaxHeight="100">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate>
-                                            <Border Background="White" BorderBrush="#EEE" BorderThickness="1" Margin="0,0,0,2" Padding="5">
-                                                <Grid>
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="*"/>
-                                                        <ColumnDefinition Width="Auto"/>
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBlock>
-                                                        <Run Text="T=" FontWeight="Bold"/><Run Text="{Binding ArrivalTime}" FontWeight="Bold"/>
-                                                        <Run Text=": "/>
-                                                        <Run Text="{Binding TracksInput}"/>
-                                                    </TextBlock>
-                                                    <Button Grid.Column="1" Content="❌" 
-                                                            Command="{Binding DataContext.RemoveArrivalGroupCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" 
-                                                            CommandParameter="{Binding}"
-                                                            Background="Transparent" BorderThickness="0" Foreground="Red" Cursor="Hand"/>
-                                                </Grid>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                    <ItemsControl.Template>
-                                        <ControlTemplate TargetType="ItemsControl">
-                                            <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="100">
-                                                <ItemsPresenter/>
-                                            </ScrollViewer>
-                                        </ControlTemplate>
-                                    </ItemsControl.Template>
-                                </ItemsControl>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
-
-                    <!-- Configuración del Disco -->
-                    <TextBlock Text="Configuración del Disco" FontSize="16" FontWeight="Bold" Margin="0,15,0,5" Foreground="#007ACC"/>
-                    
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="10"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        
-                        <StackPanel Grid.Column="0">
-                            <TextBlock Text="Min Cilindro" Style="{StaticResource LabelStyle}"/>
-                            <TextBox Text="{Binding MinCylinder}" Padding="5" FontSize="14"/>
-                        </StackPanel>
-
-                        <StackPanel Grid.Column="2">
-                            <TextBlock Text="Max Cilindro" Style="{StaticResource LabelStyle}"/>
-                            <TextBox Text="{Binding MaxCylinder}" Padding="5" FontSize="14"/>
-                        </StackPanel>
-                    </Grid>
-
-                    <TextBlock Text="Posición Inicial Cabezal" Style="{StaticResource LabelStyle}"/>
-                    <TextBox Text="{Binding InitialPosition}" Padding="5" FontSize="14"/>
-
-                    <!-- Dirección (Condicional) -->
-                    <StackPanel Visibility="{Binding IsDirectionRequired, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="Dirección Inicial" Style="{StaticResource LabelStyle}"/>
-                        <ComboBox SelectedItem="{Binding SelectedDirection}" Padding="10" FontSize="14">
-                            <System:String xmlns:System="clr-namespace:System;assembly=mscorlib">up</System:String>
-                            <System:String xmlns:System="clr-namespace:System;assembly=mscorlib">down</System:String>
-                        </ComboBox>
-                    </StackPanel>
-
-                    <!-- Configuración de Tiempo (Unificada - Estilo Web) -->
-                    <GroupBox Header="Configuración de Tiempo y Costes" Margin="0,15,0,0" Padding="10" BorderBrush="#CCC">
-                        <StackPanel>
-                            <!-- Checkbox para usar specs avanzadas -->
-                            <CheckBox Content="Usar Especificaciones Avanzadas de Disco" 
-                                      IsChecked="{Binding UseAdvancedSpecs}"
-                                      Margin="0,0,0,10" FontWeight="SemiBold"/>
-
-                            <!-- Configuración SIMPLE (Visible si NO usa avanzadas) -->
-                            <StackPanel Visibility="{Binding UseAdvancedSpecs, Converter={StaticResource InverseBoolToVis}}">
-                                <!-- Tiempo por Pista -->
-                                <TextBlock Text="Tiempo por Pista (ms)" Style="{StaticResource LabelStyle}" Margin="0,0,0,3"/>
-                                <TextBox Text="{Binding TimePerTrack}" Padding="5" FontSize="14"/>
-                                <TextBlock Text="Coste por mover 1 pista (búsqueda)" FontSize="10" Foreground="#666" Margin="0,2,0,10"/>
-                                
-                                <!-- Tiempo por Solicitud -->
-                                <TextBlock Text="Tiempo por Petición (ms)" Style="{StaticResource LabelStyle}" Margin="0,0,0,3"/>
-                                <TextBox Text="{Binding TimePerRequest}" Padding="5" FontSize="14"/>
-                                <TextBlock Text="Coste fijo por atender cada solicitud" FontSize="10" Foreground="#666" Margin="0,2,0,5"/>
-                            </StackPanel>
-
-                            <!-- Configuración AVANZADA (Visible si SI usa avanzadas) -->
-                            <StackPanel Visibility="{Binding UseAdvancedSpecs, Converter={StaticResource BoolToVis}}">
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*"/>
-                                        <ColumnDefinition Width="10"/>
-                                        <ColumnDefinition Width="*"/>
-                                    </Grid.ColumnDefinitions>
-                                    <Grid.RowDefinitions>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                        <RowDefinition Height="Auto"/>
-                                    </Grid.RowDefinitions>
-
-                                    <!-- Fila 1 -->
-                                    <StackPanel Grid.Row="0" Grid.Column="0">
-                                        <TextBlock Text="RPM" Margin="0,5,0,2"/>
-                                        <TextBox Text="{Binding Rpm}" Padding="3"/>
-                                    </StackPanel>
-                                    <StackPanel Grid.Row="0" Grid.Column="2">
-                                        <TextBlock Text="Sectores/Pista" Margin="0,5,0,2"/>
-                                        <TextBox Text="{Binding SectorsPerTrack}" Padding="3"/>
-                                    </StackPanel>
-
-                                    <!-- Fila 2 -->
-                                    <StackPanel Grid.Row="1" Grid.Column="0">
-                                        <TextBlock Text="Caras" Margin="0,5,0,2"/>
-                                        <TextBox Text="{Binding Faces}" Padding="3"/>
-                                    </StackPanel>
-                                    <StackPanel Grid.Row="1" Grid.Column="2">
-                                        <TextBlock Text="Tamaño Sector" Margin="0,5,0,2"/>
-                                        <TextBox Text="{Binding SectorSize}" Padding="3"/>
-                                    </StackPanel>
-
-                                    <!-- Fila 3 -->
-                                    <StackPanel Grid.Row="2" Grid.ColumnSpan="3">
-                                        <TextBlock Text="Tamaño Bloque (bytes)" Margin="0,5,0,2"/>
-                                        <TextBox Text="{Binding BlockSize}" Padding="3"/>
-                                    </StackPanel>
-                                </Grid>
-                                <TextBlock Text="*Calcula latencia y transferencia automáticamente" FontSize="10" Foreground="#007ACC" Margin="0,5,0,0" FontStyle="Italic"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </GroupBox>
-
-                    <!-- Botón Ejecutar -->
-                    <Button Command="{Binding ExecuteCommand}" 
-                            Content="Simular" 
-                            Margin="0,20,0,0" 
-                            Padding="10" 
-                            Background="#007ACC" 
-                            Foreground="White" 
-                            FontWeight="Bold" 
-                            FontSize="16"
-                            Cursor="Hand"/>
+        <!-- ================= Barra superior ================= -->
+        <Border Grid.Row="0" Background="White" BorderBrush="#E1E4E8" BorderThickness="0,0,0,1" Padding="14,8">
+            <DockPanel LastChildFill="False">
+                <Image DockPanel.Dock="Left" Source="/Resources/app.ico" Width="28" Height="28" Margin="0,0,10,0"/>
+                <TextBox DockPanel.Dock="Left" Text="{Binding ExerciseTitle, UpdateSourceTrigger=PropertyChanged}" Width="240"
+                         FontSize="15" FontWeight="SemiBold" VerticalContentAlignment="Center" ToolTip="Título del ejercicio"/>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Ejemplo:" VerticalAlignment="Center" Margin="0,0,6,0" Foreground="#697386"/>
+                    <ComboBox Width="210" ItemsSource="{Binding Examples}" SelectedItem="{Binding SelectedExample}" Margin="0,0,6,0"
+                              ToolTip="Ejercicios resueltos del libro de problemas del Tema 4">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Name}" ToolTip="{Binding Description}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Content="Cargar" Command="{Binding LoadExampleCommand}" Style="{StaticResource ToolButton}" Margin="0,0,16,0"/>
+                    <Button Content="Nuevo" Command="{Binding NewExerciseCommand}" Style="{StaticResource ToolButton}"/>
+                    <Button Content="Abrir…" Command="{Binding OpenCommand}" Style="{StaticResource ToolButton}"/>
+                    <Button Content="Guardar…" Command="{Binding SaveCommand}" Style="{StaticResource ToolButton}"/>
+                    <Button Content="Exportar imagen…" Click="ExportImage_Click" Style="{StaticResource ToolButton}"/>
+                    <Button Content="🛠️ Conversor" Command="{Binding OpenCalculatorCommand}" Style="{StaticResource ToolButton}" Margin="0"
+                            ToolTip="Calculadora de geometría del disco (capacidad, pistas, bloque ↔ CHS)"/>
                 </StackPanel>
-            </ScrollViewer>
+            </DockPanel>
         </Border>
 
-        <!-- Panel de Resultados -->
-        <Grid Grid.Column="1" Margin="20,0,0,0">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/> <!-- Title -->
-                <RowDefinition Height="250"/>  <!-- Visualization Graph -->
-                <RowDefinition Height="150"/>  <!-- Text Output -->
-                <RowDefinition Height="*"/>    <!-- DataGrid -->
-            </Grid.RowDefinitions>
+        <Grid Grid.Row="1" Margin="14,12,14,8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="410"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
 
-            <TextBlock Text="Resultados de la Simulación" FontSize="20" FontWeight="Bold" Margin="0,0,0,5"/>
+            <!-- ================= Panel izquierdo: datos ================= -->
+            <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+                <StackPanel>
 
-            <!-- Visualization Graph -->
-            <Border Grid.Row="1" Margin="0,0,0,10" BorderBrush="#EEE" BorderThickness="1" CornerRadius="5">
-                <controls:TrackVisualizationControl 
-                    Steps="{Binding VisualizationSteps}"
-                    MaxTrack="{Binding MaxCylinder}"
-                    MinTrack="{Binding MinCylinder}"
-                    Background="White"/>
-            </Border>
+                    <!-- Algoritmo -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Algoritmo" Style="{StaticResource SectionTitle}"/>
+                            <ComboBox ItemsSource="{Binding Algorithms}" SelectedItem="{Binding SelectedAlgorithmName}" Padding="8,5" FontSize="14"/>
+                            <StackPanel Visibility="{Binding IsScanNSelected, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="Tamaño del grupo (N)" Style="{StaticResource LabelStyle}"/>
+                                <TextBox Text="{Binding NStep, Converter={StaticResource Num}}" ToolTip="LOOK-3 → 3"/>
+                            </StackPanel>
+                            <StackPanel Visibility="{Binding IsDirectionRequired, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="Dirección inicial del cabezal" Style="{StaticResource LabelStyle}"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <RadioButton Content="Hacia pistas más altas ↑" Margin="0,0,16,0"
+                                                 IsChecked="{Binding SelectedDirection, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=up}"/>
+                                    <RadioButton Content="Hacia pistas más bajas ↓"
+                                                 IsChecked="{Binding SelectedDirection, Converter={x:Static conv:StringEqualsConverter.Instance}, ConverterParameter=down}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
 
-            <!-- Text Output -->
-            <TextBox Grid.Row="2" 
-                     Text="{Binding ResultOutput, Mode=OneWay}" 
-                     IsReadOnly="True" 
-                     VerticalScrollBarVisibility="Auto" 
-                     FontFamily="Consolas" 
-                     FontSize="13" 
-                     Padding="10"
-                     AcceptsReturn="True"
-                     TextWrapping="Wrap"
-                     Margin="0,0,0,10"/>
-                     
-            <!-- Table -->
-            <DataGrid Grid.Row="3"
-                      ItemsSource="{Binding StepsTable}"
-                      AutoGenerateColumns="False"
-                      CanUserAddRows="False"
-                      IsReadOnly="True"
-                      HeadersVisibility="Column"
-                      GridLinesVisibility="Horizontal"
-                      Background="White"
-                      Padding="5">
-                <DataGrid.Columns>
-                    <!-- Columnas estilo referencia -->
-                    <DataGridTextColumn Header="Instante" Binding="{Binding Instant, StringFormat=N2}" Width="60"/>
-                    <DataGridTextColumn Header="Pendientes" Binding="{Binding Queue}" Width="200">
-                        <DataGridTextColumn.ElementStyle>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="FontSize" Value="11"/>
-                                <Setter Property="VerticalAlignment" Value="Center"/>
-                                <Setter Property="TextWrapping" Value="Wrap"/>
-                                <Setter Property="FontWeight" Value="SemiBold"/>
-                            </Style>
-                        </DataGridTextColumn.ElementStyle>
-                    </DataGridTextColumn>
-                    
-                    <DataGridTextColumn Header="Actual" Binding="{Binding From}" Width="60"/>
-                    <DataGridTextColumn Header="Siguiente" Binding="{Binding To}" Width="70" FontWeight="Bold"/>
-                    <DataGridTextColumn Header="Recorridas" Binding="{Binding Distance}" Width="70"/>
-                    
-                    <!-- Información extra útil que mantenemos -->
-                    <DataGridTextColumn Header="Acumulado" Binding="{Binding Accumulator}" Width="70"/>
-                    <DataGridTextColumn Header="Buffer (Lote)" Binding="{Binding Buffer}" Width="100">
-                         <DataGridTextColumn.ElementStyle>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="FontSize" Value="11"/>
-                                <Setter Property="VerticalAlignment" Value="Center"/>
-                                <Setter Property="Foreground" Value="#D2691E"/>
-                                <Setter Property="TextWrapping" Value="Wrap"/>
-                            </Style>
-                        </DataGridTextColumn.ElementStyle>
-                    </DataGridTextColumn>
-                    <DataGridTextColumn Header="Dirección" Binding="{Binding Direction}" Width="*"/>
-                </DataGrid.Columns>
-            </DataGrid>
+                    <!-- Peticiones -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Peticiones" Style="{StaticResource SectionTitle}"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,2,0,4">
+                                <RadioButton Content="Son pistas" Margin="0,0,16,0" IsChecked="{Binding InputInBlocks, Converter={StaticResource InverseBool}}"/>
+                                <RadioButton Content="Son bloques (se pasan a pistas)" IsChecked="{Binding InputInBlocks}"/>
+                            </StackPanel>
+                            <CheckBox Content="Llegan por grupos (tabla de instantes)" IsChecked="{Binding IsDynamicArrivals}" Margin="0,4,0,4"/>
+
+                            <StackPanel Visibility="{Binding IsDynamicArrivals, Converter={StaticResource InverseBoolToVis}}">
+                                <TextBox Text="{Binding RequestsInput, UpdateSourceTrigger=PropertyChanged}" Height="70" TextWrapping="Wrap" AcceptsReturn="True"
+                                         VerticalScrollBarVisibility="Auto" ToolTip="98, 183, 37   ó con instante de llegada:   215:0, 303:14, 1397:28.2"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Separadas por comas. Si llegan en distintos instantes: valor:instante (por ejemplo 215:0, 303:14, 1397:28.2)."/>
+                            </StackPanel>
+
+                            <StackPanel Visibility="{Binding IsDynamicArrivals, Converter={StaticResource BoolToVis}}">
+                                <Border Background="#F0F8FF" BorderBrush="#ADD8E6" BorderThickness="1" CornerRadius="5" Padding="8" Margin="0,2,0,0">
+                                    <StackPanel>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="80"/>
+                                                <ColumnDefinition Width="8"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="Instante" FontSize="11"/>
+                                                <TextBox Text="{Binding NewArrivalInstant, Converter={StaticResource Num}}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="Peticiones (separadas por comas)" FontSize="11"/>
+                                                <TextBox Text="{Binding NewArrivalTracks, UpdateSourceTrigger=PropertyChanged}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                        <Button Content="+ Añadir grupo" Command="{Binding AddArrivalGroupCommand}" Margin="0,6,0,0" Padding="5,2"/>
+                                        <ItemsControl ItemsSource="{Binding ArrivalGroups}" Margin="0,6,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="White" BorderBrush="#EEE" BorderThickness="1" Margin="0,0,0,2" Padding="5">
+                                                        <DockPanel>
+                                                            <Button DockPanel.Dock="Right" Content="❌"
+                                                                    Command="{Binding DataContext.RemoveArrivalGroupCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                                    CommandParameter="{Binding}" Background="Transparent" BorderThickness="0" Foreground="Red" Cursor="Hand"/>
+                                                            <TextBlock>
+                                                                <Run Text="T = " FontWeight="Bold"/><Run Text="{Binding ArrivalTime, Mode=OneWay}" FontWeight="Bold"/><Run Text=":  "/><Run Text="{Binding TracksInput, Mode=OneWay}"/>
+                                                            </TextBlock>
+                                                        </DockPanel>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Disco -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Disco" Style="{StaticResource SectionTitle}"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Primera pista" Style="{StaticResource LabelStyle}"/>
+                                    <TextBox Text="{Binding MinCylinder, Converter={StaticResource Num}}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Última pista" Style="{StaticResource LabelStyle}"/>
+                                    <TextBox Text="{Binding MaxCylinder, Converter={StaticResource Num}}"/>
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Text="Posición inicial del cabezal" Style="{StaticResource LabelStyle}"/>
+                            <DockPanel>
+                                <CheckBox DockPanel.Dock="Right" Content="es un bloque" IsChecked="{Binding InitialIsBlock}" VerticalAlignment="Center" Margin="8,0,0,0"
+                                          ToolTip="«El cabezal está en reposo tras atender al bloque 3520»"/>
+                                <TextBox Text="{Binding InitialPosition, Converter={StaticResource Num}}"/>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Geometría: bloques → pistas y tiempos de acceso -->
+                    <Border Style="{StaticResource Card}" Visibility="{Binding ShowGeometry, Converter={StaticResource BoolToVis}}">
+                        <StackPanel>
+                            <TextBlock Text="Geometría (bloques → pistas)" Style="{StaticResource SectionTitle}"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+                                <StackPanel Grid.Row="0" Grid.Column="0">
+                                    <TextBlock Text="Sectores por pista" Style="{StaticResource LabelStyle}"/>
+                                    <TextBox Text="{Binding SectorsPerTrack, Converter={StaticResource Num}}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Row="0" Grid.Column="2">
+                                    <TextBlock Text="Caras" Style="{StaticResource LabelStyle}"/>
+                                    <TextBox Text="{Binding Faces, Converter={StaticResource Num}}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="0">
+                                    <TextBlock Text="Tamaño de sector (bytes)" Style="{StaticResource LabelStyle}"/>
+                                    <TextBox Text="{Binding SectorSize, Converter={StaticResource Num}}"/>
+                                </StackPanel>
+                                <StackPanel Grid.Row="1" Grid.Column="2">
+                                    <TextBlock Text="Tamaño de bloque (bytes)" Style="{StaticResource LabelStyle}"/>
+                                    <TextBox Text="{Binding BlockSize, Converter={StaticResource Num}}"/>
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Text="Bloques por cilindro (0 = con la geometría)" Style="{StaticResource LabelStyle}"/>
+                            <TextBox Text="{Binding BlocksPerCylinderInput, Converter={StaticResource Num}}" ToolTip="«Tiene 20 bloques por pista» → 20"/>
+                            <TextBlock Style="{StaticResource Hint}" Text="{Binding BlocksPerCylinderInfo}"/>
+                            <TextBlock Text="Numeración de pistas" Style="{StaticResource LabelStyle}"/>
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton Content="Empieza en 0" Margin="0,0,16,0" IsChecked="{Binding IsFirstTrackOne, Converter={StaticResource InverseBool}}"/>
+                                <RadioButton Content="Empieza en 1" IsChecked="{Binding IsFirstTrackOne}"/>
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Hint}" Text="Pista = ⌊bloque / bloques por cilindro⌋ + (0 ó 1)."/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Tiempos -->
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Tiempos" Style="{StaticResource SectionTitle}"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="10"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Por pista recorrida" Style="{StaticResource LabelStyle}"/>
+                                    <TextBox Text="{Binding TimePerTrack, Converter={StaticResource Num}}" ToolTip="«Se pierden 0,1 unidades por pista» → 0,1"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Por petición atendida" Style="{StaticResource LabelStyle}"/>
+                                    <TextBox Text="{Binding TimePerRequest, Converter={StaticResource Num}}" ToolTip="«Cada petición tarda 1 instante» → 1"/>
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Style="{StaticResource Hint}" Text="Deciden en qué instante llega el cabezal a cada pista y, por tanto, qué peticiones han llegado ya. Coma o punto decimal."/>
+
+                            <CheckBox Content="Calcular tiempo de acceso (búsqueda + latencia + transferencia)" IsChecked="{Binding UseAdvancedSpecs}" Margin="0,8,0,0" FontWeight="SemiBold"/>
+                            <StackPanel Visibility="{Binding UseAdvancedSpecs, Converter={StaticResource BoolToVis}}" Margin="18,4,0,0">
+                                <TextBlock Text="Velocidad de giro (rpm)" Style="{StaticResource LabelStyle}"/>
+                                <TextBox Text="{Binding Rpm, Converter={StaticResource Num}}"/>
+                                <CheckBox Content="Los sectores de un bloque están en caras distintas y se leen a la vez" IsChecked="{Binding SectorsReadInParallel}" Margin="0,6,0,0"/>
+                                <TextBlock Style="{StaticResource Hint}" Text="Búsqueda = pistas × tiempo por pista (ms). Usa la geometría de arriba para la transferencia."/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" Command="{Binding ExecuteCommand}" Content="Simular" Padding="10" Background="#007ACC"
+                                Foreground="White" FontWeight="Bold" FontSize="15" Cursor="Hand" BorderThickness="0"/>
+                        <Button Grid.Column="2" Command="{Binding CompareCommand}" Content="Comparar todos" Padding="10" Background="White"
+                                Foreground="#007ACC" BorderBrush="#007ACC" FontWeight="Bold" FontSize="15" Cursor="Hand"
+                                ToolTip="Ejecuta todos los algoritmos con los mismos datos"/>
+                    </Grid>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ================= Panel derecho: resultados ================= -->
+            <Grid Grid.Column="1" Margin="12,0,0,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Border Grid.Row="0" Background="#FFF4E5" BorderBrush="#F0B429" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,0,8"
+                        Visibility="{Binding WarningMessage, Converter={x:Static conv:NotEmptyToVisibilityConverter.Instance}}">
+                    <TextBlock Text="{Binding WarningMessage}" TextWrapping="Wrap" Foreground="#8D2B0B"/>
+                </Border>
+
+                <TabControl x:Name="ResultTabs" Grid.Row="1" SelectedIndex="{Binding SelectedResultTab}" Background="White">
+                    <TabItem Header="  Simulación  ">
+                        <Grid x:Name="ResultsPanel" Background="White" Margin="8">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="210"/>
+                                <RowDefinition Height="Auto" MinHeight="120"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" FontSize="17" FontWeight="Bold" Foreground="#1A1F36" Margin="2,0,0,6">
+                                <Run Text="{Binding ExerciseTitle, Mode=OneWay}"/><Run Text="  —  " Foreground="#A0AEC0"/><Run Text="{Binding CurrentResult.AlgorithmName, Mode=OneWay}"/>
+                            </TextBlock>
+                            <Border Grid.Row="1" Margin="0,0,0,8" BorderBrush="#EEE" BorderThickness="1" CornerRadius="5">
+                                <controls:TrackVisualizationControl Steps="{Binding VisualizationSteps}" MaxTrack="{Binding GraphMaxTrack}"
+                                                                    MinTrack="{Binding GraphMinTrack}" Background="White"/>
+                            </Border>
+                            <TextBox Grid.Row="2" Text="{Binding ResultOutput, Mode=OneWay}" IsReadOnly="True" MaxHeight="330"
+                                     VerticalScrollBarVisibility="Auto" FontFamily="Consolas" FontSize="13" Padding="8"
+                                     AcceptsReturn="True" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                            <DataGrid Grid.Row="3" ItemsSource="{Binding StepsTable}" AutoGenerateColumns="False" CanUserAddRows="False"
+                                      IsReadOnly="True" HeadersVisibility="Column" GridLinesVisibility="Horizontal" Background="White"
+                                      RowHeaderWidth="0" FontSize="13">
+                                <DataGrid.RowStyle>
+                                    <Style TargetType="DataGridRow">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding ServesRequest}" Value="False">
+                                                <Setter Property="Foreground" Value="#8792A2"/>
+                                                <Setter Property="FontStyle" Value="Italic"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </DataGrid.RowStyle>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Instante" Binding="{Binding Instant, StringFormat={}{0:0.##}}" Width="70"/>
+                                    <DataGridTextColumn Header="Pendientes" Binding="{Binding Pending}" Width="2*">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="TextWrapping" Value="Wrap"/>
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Header="Actual" Binding="{Binding From}" Width="70"/>
+                                    <DataGridTextColumn Header="Siguiente" Binding="{Binding To}" Width="80" FontWeight="Bold"/>
+                                    <DataGridTextColumn Header="Recorridas" Binding="{Binding Distance}" Width="85"/>
+                                    <DataGridTextColumn Header="Acumuladas" Binding="{Binding Accumulated}" Width="90"/>
+                                    <DataGridTextColumn Header="Dir." Binding="{Binding Direction}" Width="45"/>
+                                    <DataGridTextColumn Header="Nota" Binding="{Binding Note}" Width="*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </TabItem>
+
+                    <TabItem Header="  Comparativa  ">
+                        <DockPanel Margin="10">
+                            <TextBlock DockPanel.Dock="Top" Text="Todos los algoritmos con los mismos datos, ordenados por pistas recorridas"
+                                       FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                            <TextBlock DockPanel.Dock="Top" Text="{Binding ComparisonSummary}" FontWeight="SemiBold" Foreground="#1E7B34"
+                                       TextWrapping="Wrap" Margin="0,0,0,8"/>
+                            <DataGrid ItemsSource="{Binding ComparisonRows}" AutoGenerateColumns="False" CanUserAddRows="False" IsReadOnly="True"
+                                      HeadersVisibility="Column" GridLinesVisibility="Horizontal" RowHeaderWidth="0" FontSize="13" Background="White">
+                                <DataGrid.RowStyle>
+                                    <Style TargetType="DataGridRow">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsBest}" Value="True">
+                                                <Setter Property="Background" Value="#E6F4EA"/>
+                                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </DataGrid.RowStyle>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Algoritmo" Binding="{Binding Algorithm}" Width="90"/>
+                                    <DataGridTextColumn Header="Pistas recorridas" Binding="{Binding Tracks}" Width="120"/>
+                                    <DataGridTextColumn Header="Instante final" Binding="{Binding Time, StringFormat={}{0:0.##}}" Width="100"/>
+                                    <DataGridTextColumn Header="Secuencia atendida" Binding="{Binding Sequence}" Width="*">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="TextWrapping" Value="Wrap"/>
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </DockPanel>
+                    </TabItem>
+                </TabControl>
+            </Grid>
         </Grid>
+
+        <Border Grid.Row="2" Background="White" BorderBrush="#E1E4E8" BorderThickness="0,1,0,0" Padding="14,4">
+            <TextBlock Text="{Binding Status}" Foreground="#697386" FontSize="12"/>
+        </Border>
     </Grid>
 </Window>

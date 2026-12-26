@@ -102,7 +102,7 @@ namespace AppEntradaSalidaDESO.Controls
 
             for (int i = 0; i < Steps.Count; i++)
             {
-                points.Add(new PointInfo(i + 1, Steps[i].To, Steps[i].Distance));
+                points.Add(new PointInfo(i + 1, Steps[i].To, Steps[i].Distance, Steps[i].Kind));
             }
 
             if (points.Count < 2) return;
@@ -131,7 +131,9 @@ namespace AppEntradaSalidaDESO.Controls
 
                 // Detect Jump (Circular)
                 // Logic matches reference: distance > range/2 AND (touching extremes)
-                bool isJump = IsCircularJump(p1.Track, p2.Track, p2.Distance, trackRange);
+                // Si el paso dice qué es (tabla paso a paso), se usa; si no, la heurística antigua
+                bool isJump = p2.Kind.Length > 0 ? p2.Kind == "jump" : IsCircularJump(p1.Track, p2.Track, p2.Distance, trackRange);
+                bool isLimit = p2.Kind == "limit";
 
                 var line = new Line
                 {
@@ -139,11 +141,11 @@ namespace AppEntradaSalidaDESO.Controls
                     Y1 = y1,
                     X2 = x2,
                     Y2 = y2,
-                    Stroke = isJump ? Brushes.Red : Brushes.DodgerBlue,
+                    Stroke = isJump ? Brushes.Red : isLimit ? Brushes.Gray : Brushes.DodgerBlue,
                     StrokeThickness = 2
                 };
 
-                if (isJump)
+                if (isJump || isLimit)
                 {
                     line.StrokeDashArray = new DoubleCollection { 4, 2 };
                 }
@@ -242,12 +244,14 @@ namespace AppEntradaSalidaDESO.Controls
             public int Index { get; }
             public int Track { get; }
             public int Distance { get; }
+            public string Kind { get; }
 
-            public PointInfo(int index, int track, int distance = 0)
+            public PointInfo(int index, int track, int distance = 0, string? kind = null)
             {
                 Index = index;
                 Track = track;
                 Distance = distance;
+                Kind = kind ?? "";
             }
         }
     }

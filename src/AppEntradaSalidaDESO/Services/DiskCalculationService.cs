@@ -48,6 +48,25 @@ namespace AppEntradaSalidaDESO.Services
         }
 
         /// <summary>
+        /// Bloques por cilindro a partir de la geometría: sectores/pista × caras × tamaño de sector / tamaño de bloque.
+        /// </summary>
+        public double BlocksPerCylinder(int sectorsPerTrack, int faces, int sectorSize, int blockSize)
+        {
+            if (sectorsPerTrack <= 0 || faces <= 0 || sectorSize <= 0 || blockSize <= 0) return 0;
+            return (double)sectorsPerTrack * faces * sectorSize / blockSize;
+        }
+
+        /// <summary>
+        /// Pista (cilindro) de un bloque como en los ejercicios: ⌊bloque / bloques por cilindro⌋ + nº de la primera pista.
+        /// </summary>
+        public int BlockToTrack(long blockNumber, double blocksPerCylinder, int firstTrack)
+        {
+            if (blocksPerCylinder <= 0) throw new InvalidOperationException("Los bloques por cilindro deben ser mayores que 0.");
+            if (blockNumber < 0) throw new ArgumentException("El número de bloque no puede ser negativo.");
+            return (int)Math.Floor(blockNumber / blocksPerCylinder + 1e-9) + firstTrack;
+        }
+
+        /// <summary>
         /// Convierte un número de bloque a una tupla (Cilindro, Cara, Sector)
         /// </summary>
         /// <param name="blockNumber">Número de bloque a convertir</param>
@@ -155,8 +174,12 @@ namespace AppEntradaSalidaDESO.Services
             // Depende de cuántos sectores hay que leer por bloque
             if (diskSpecs != null && diskSpecs.SectorsPerTrack > 0)
             {
-                // Tiempo para leer un bloque = (sectores por bloque / sectores por pista) × tiempo de rotación
-                double timePerBlock = (timeSpecs.SectorsPerBlock / (double)diskSpecs.SectorsPerTrack) * timeSpecs.RotationTimeMs;
+                // Tiempo para leer un bloque = (sectores leídos por bloque / sectores por pista) × tiempo de rotación.
+                // Si los sectores del bloque están en caras distintas se leen a la vez (uno por cara).
+                double sectorsRead = timeSpecs.SectorsPerBlock;
+                if (timeSpecs.SectorsReadInParallel && diskSpecs.Faces > 1)
+                    sectorsRead = Math.Ceiling(timeSpecs.SectorsPerBlock / (double)diskSpecs.Faces);
+                double timePerBlock = (sectorsRead / diskSpecs.SectorsPerTrack) * timeSpecs.RotationTimeMs;
                 result.TransferTimeMs = timePerBlock * numRequests;
             }
             else

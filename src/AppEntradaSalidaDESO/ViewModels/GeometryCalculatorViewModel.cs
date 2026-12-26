@@ -157,7 +157,7 @@ namespace AppEntradaSalidaDESO.ViewModels
                     // Capacity = Cylinders * Heads * Sectors * SectorSize
                     // Cylinders = Capacity / (Heads * Sectors * SectorSize)
 
-                    if (double.TryParse(CapacityInput, out double capVal) && Specs.Faces > 0 && Specs.SectorsPerTrack > 0 && Specs.SectorSize > 0)
+                    if (AppEntradaSalidaDESO.Converters.NumberParsing.TryParse(CapacityInput, out double capVal) && Specs.Faces > 0 && Specs.SectorsPerTrack > 0 && Specs.SectorSize > 0)
                     {
                         long capBytes = ConvertToBytes(capVal, SelectedCapacityUnit);
                         long denominator = (long)Specs.Faces * Specs.SectorsPerTrack * Specs.SectorSize;

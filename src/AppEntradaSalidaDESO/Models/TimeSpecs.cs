@@ -20,6 +20,12 @@ namespace AppEntradaSalidaDESO.Models
         /// </summary>
         public int SectorsPerBlock { get; set; }
 
+        /// <summary>
+        /// Los sectores de un bloque están en caras distintas (mismo cilindro y sector) y se leen a la vez,
+        /// así que transferir un bloque cuesta lo que pasar por delante de los sectores de una sola cara.
+        /// </summary>
+        public bool SectorsReadInParallel { get; set; }
+
         public TimeSpecs()
         {
             // Valores por defecto razonables

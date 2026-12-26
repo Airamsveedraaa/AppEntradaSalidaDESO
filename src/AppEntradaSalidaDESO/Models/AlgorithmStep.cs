@@ -12,6 +12,9 @@ namespace AppEntradaSalidaDESO.Models
         public double ArrivalInstant { get; set; }
         public List<int> Buffer { get; set; } = new();
 
+        /// <summary>Para la gráfica: "serve" (atiende), "limit" (va a un extremo sin atender), "jump" (retorno circular) o vacío.</summary>
+        public string Kind { get; set; } = "";
+
         public override string ToString()
         {
             return $"T={Instant:F2}: {From} -> {To} ({Distance})";

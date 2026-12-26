@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -6,8 +6,26 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
-    <GenerateTargetFrameworkAttribute>false</GenerateTargetFrameworkAttribute>
+
+    <!-- Identidad del ejecutable -->
+    <AssemblyName>SimuladorDiscos</AssemblyName>
+    <RootNamespace>AppEntradaSalidaDESO</RootNamespace>
+    <ApplicationIcon>Resources\app.ico</ApplicationIcon>
+    <Product>Simulador de Planificación de Discos</Product>
+    <AssemblyTitle>Simulador de Planificación de Discos (DESO, Tema 4)</AssemblyTitle>
+    <Description>Resuelve ejercicios de planificación de disco: FCFS, SSTF, SCAN, C-SCAN, LOOK, C-LOOK, F-SCAN, F-LOOK, SCAN-N y LOOK-N.</Description>
+    <Authors>Airam</Authors>
+    <Version>1.1.0</Version>
+  </PropertyGroup>
+
+  <!-- Publicación: un único .exe autocontenido (no hace falta instalar .NET) -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>none</DebugType>
   </PropertyGroup>
 
   <ItemGroup>
@@ -15,7 +33,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Resource Include="Resources\disk_icon.png" />
+    <Resource Include="Resources\app.ico" />
+    <None Remove="Resources\app.png" />
   </ItemGroup>
 
 </Project>
